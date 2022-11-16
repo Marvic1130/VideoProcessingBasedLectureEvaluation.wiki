@@ -707,8 +707,12 @@ module.exports = class User extends Sequelize.Model {
 
 ### 1.프론트와 서버 연결
 ### 2.교수, 학생 로그인 분류
+![학생로그인](https://user-images.githubusercontent.com/96903384/202244802-71d363a4-fd88-425b-bf12-ab6297756625.PNG)
+![회원가입1](https://user-images.githubusercontent.com/96903384/202244870-174a9cdb-9e9f-4282-a4f6-409740a0e869.PNG)
+![회원가입 교수](https://user-images.githubusercontent.com/96903384/202244943-3a9a70d8-c276-406a-bcfc-d09c5a7db099.PNG)
+![회원가입 학생](https://user-images.githubusercontent.com/96903384/202244962-315a0a98-0c8d-40e3-962f-4fd843a66f09.PNG)
 
-교수 페이지
+교수 로그인 진행
 
 ![교수로그인](https://user-images.githubusercontent.com/96903384/202153981-1054b80e-61bc-49ee-9533-a4f5432705c2.PNG)
 
@@ -716,7 +720,7 @@ module.exports = class User extends Sequelize.Model {
 
 ![교수님 수업등록 페이지;](https://user-images.githubusercontent.com/96903384/202154358-852bf9a4-2923-47a9-8c87-05838d80ef45.PNG)
 
-학생 페이지
+학생 로그인 진행
 
 ![학생 로그인,,](https://user-images.githubusercontent.com/96903384/202154763-1741cf3b-9227-48d3-9bee-8bf1c9098329.PNG)
 
