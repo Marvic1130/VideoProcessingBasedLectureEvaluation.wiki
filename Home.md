@@ -701,6 +701,101 @@ module.exports = class User extends Sequelize.Model {
 
 ![스크린샷 2022-11-08 오후 11 07 14](https://user-images.githubusercontent.com/63188145/200745586-b5c88870-5b27-45ad-bef1-4278223b8e0e.png)
 
+## 20221116 진행상황
+
+## 백엔드 진행상황
+
+### 1.프론트와 서버 연결
+### 2.교수, 학생 로그인 분류
+
+교수 페이지
+
+![교수로그인](https://user-images.githubusercontent.com/96903384/202153981-1054b80e-61bc-49ee-9533-a4f5432705c2.PNG)
+
+![pclass수업페이지](https://user-images.githubusercontent.com/96903384/202154304-4455c0ae-5a7b-4247-ac19-13c4094303b5.PNG)
+
+![교수님 수업등록 페이지;](https://user-images.githubusercontent.com/96903384/202154358-852bf9a4-2923-47a9-8c87-05838d80ef45.PNG)
+
+학생 페이지
+
+![학생 로그인,,](https://user-images.githubusercontent.com/96903384/202154763-1741cf3b-9227-48d3-9bee-8bf1c9098329.PNG)
+
+![학생 로그인 페이지](https://user-images.githubusercontent.com/96903384/202154956-ad3ce8cc-2c80-4090-aea2-1a249da458cd.PNG)
+
+![sclass수업 선택](https://user-images.githubusercontent.com/96903384/202155034-0edcc926-66dd-4d91-ac61-8449d14a9c13.PNG)
 
 
 
+``` javascript
+const passport = require("passport");
+const { Strategy: LocalStrategy } = require("passport-local");
+const bcrypt = require("bcrypt");
+const Student = require("../models/Student");
+const Professor = require("../models/Professor");
+
+module.exports = () => {
+  passport.use(
+    new LocalStrategy(
+      {
+        // 프론트에서 req.body에 넣어주는 정보. 객체 key 값을 정확히 적어줘야한다.
+        usernameField: "id", // req.body = { userId: 'abcd', passport: 'xxx' }
+        passwordField: "pw",
+      },
+      async (id, pw, done) => {
+        try {
+          const student = await Student.findOne({ where: { id } });
+          if (!student) {
+            // student에 유저가 있는지 확인 후 유저가 없다면
+            const professor = await Professor.findOne({ where: { id } });
+            if (!professor) {
+              return done(null, false, {
+                reason: "존재하지 않는 사용자입니다.",
+              });
+            }
+            const result = await bcrypt.compare(pw, professor.pw);
+            if (result) {
+              -console.log("교수 로그인 입니다.");
+              return done(null, professor);
+            }
+            return done(null, false, { reason: "비밀번호가 틀립니다." }); // 비밀번호 틀렸을 때
+          }
+          const result = await bcrypt.compare(pw, student.pw);
+          if (result) {
+            // 유저가 있다면 비밀번호 확인 후 done 두 번째 인자로 유저 정보 넘김
+            console.log("학생 로그인입니다.");
+            return done(null, student);
+          }
+          return done(null, false, { reason: "비밀번호가 틀립니다." }); // 비밀번호 틀렸을 때
+        } catch (e) {
+          console.error(e);
+          return done(e); // 서버 에러가 있는 경우 done 첫 번째 인자로 error 정보 넘김
+        }
+      }
+    )
+  );
+};
+
+```
+usercontroller
+``` javascrip
+
+    return req.login(user, async (loginErr) => {
+      const id = user.id;
+      // req.login() 요청으로 passport.serializeUser() 실행
+      if (loginErr) {
+        return next(loginErr);
+      } else if (!loginErr) {
+        try {
+          const student = await Student.findOne({ where: { id } });
+          if (student) {
+            return res.redirect("/sClass");
+          } else {
+            return res.redirect("/pCalss");
+          }
+        } catch (error) {
+          console.log(error);
+        }
+      }
+    });
+  })(req, res, next);
+```
