@@ -701,7 +701,7 @@ module.exports = class User extends Sequelize.Model {
 
 ![스크린샷 2022-11-08 오후 11 07 14](https://user-images.githubusercontent.com/63188145/200745586-b5c88870-5b27-45ad-bef1-4278223b8e0e.png)
 
-## 20221116 진행상황
+# 20221116 진행상황
 
 ## 백엔드 진행상황
 
@@ -799,3 +799,42 @@ usercontroller
     });
   })(req, res, next);
 ```
+
+## 딥러닝 진행상황
+
+학습된 모델을 opencv에서 불러오려면 cv2.dnn.readNet()메소드를 사용하는데 이메소드의 인자로 훈련된 가중치와 네트워크를 담고있는 파일을 넣어줘야한다.
+ 
+![스크린샷 2022-11-16 오후 10 35 37](https://user-images.githubusercontent.com/63188145/202194673-7a9feb6a-cb61-44f4-8979-a30772f3cccf.png)
+
+이때 .pb파일과 .pbtxt파일을 생성한 후 불러와야하는데 아래와 같은 문제를 직면했다.
+
+1. pbtxt파일 생성 불가
+> 1번 문제는 현재 사용하고 있는 Tensorflow2에서 pbtxt파일을 생성할 수 없는 상태이다. 아래의 코드는 Tensorflow1에서만 사용할 수 있는 메소드
+``` python
+tf.train.write_graph(
+    graph_or_graph_def,
+    logdir,
+    name,
+    as_text=True
+)
+```
+
+2. pb파일 불러오기 실패
+> saved_model.pb파일은 불러왔을 때 아래와 같은 오류가 뜬다
+
+```
+[libprotobuf ERROR /Users/xperience/actions-runner/_work/opencv-python/opencv-python/opencv/3rdparty/protobuf/src/google/protobuf/wire_format_lite.cc:581] String field 'opencv_tensorflow.FunctionDef.Node.ret' contains invalid UTF-8 data when parsing a protocol buffer. Use the 'bytes' type if you intend to send raw bytes. 
+Traceback (most recent call last):
+  File "/Users/admin/Desktop/Project/VideoProcessingBasedLectureEvaluation/MachineLearning/BlinkingRecognition.py", line 7, in <module>
+    net = cv2.dnn.readNet(model_path, framework='tensorflow')
+cv2.error: OpenCV(4.6.0) /Users/xperience/actions-runner/_work/opencv-python/opencv-python/opencv/modules/dnn/src/tensorflow/tf_io.cpp:42: error: (-2:Unspecified error) FAILED: ReadProtoFromBinaryFile(param_file, param). Failed to parse GraphDef file: ./models/1018F260c/saved_model.pb in function 'ReadTFNetParamsFromBinaryFileOrDie'
+
+
+```
+
+검색결과 .pb파일에 문제가 있을 수 있다는 결론을 얻을 수 있었다.
+
+3. cv2.dnn.readNet()메소드에 .h5파일을 넣어본다.
+> 위의 방법을 사용했을 때 파일을 읽어오는게 가능했다. 하지만 .h5 넣었을 때 어떻게 사용해야하는지 잘 모르겠다.
+기존에 사용하던 .pb, .pbtxt(.caffemodel, prototxt)파일을 인수로 넣어서 사용하는 방법을 쓰면 에러가 난다.
+
