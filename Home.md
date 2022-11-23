@@ -10,6 +10,9 @@
 ![검색후](https://user-images.githubusercontent.com/63177849/203535401-bbd70f76-0b84-48f9-8f95-3f2e4b23c179.jpg)
 -> 데이터베이스에 있는 수업명중에 검색input.value와 비교하여 똑같으면 데이터베이스에 수업명을 가져와서 버튼으로 등록
 
+- 일치하는 수업 없을시
+![수업없을시](https://user-images.githubusercontent.com/63177849/203551804-08407fc0-8146-48a7-806b-656e2a1016e4.jpg)
+
 - 새로 생긴 버튼 클릭후 수업 등록 완료
 ![등록완료](https://user-images.githubusercontent.com/63177849/203535851-1e8d6ea3-596e-419a-b828-d7e6de72f7d4.jpg)
 
@@ -33,25 +36,45 @@
 </div>
 ```
 ```javascript
-function searchSubmit() {
+async function searchSubmit() {
   console.log("axios active");
 
-  axios
+  await axios
+    // await를 쓰지 않으면 통신속도때문에 검색버튼을 한번 눌러도 버튼이 달리지 않음
+    // await써야지 통신 기다렸다가 한번에 달림
     .get("http://localhost:3000/class/find/?keyword")
     .then((res) => {
-      const className = res.data[0].className; // 데베 수업 이름
-      const searchValue = searchInput.value; // 검색 input value
+      const searchValue = searchInput.value;
+      // const className = res.data[0].className; // 데베 수업 이름
+      const classArr = res.data;
+      const classNameArr = classArr.map((element) => {
+        // 배열객체에서 className만 추출하여 배열로 만듬
+        return element.className;
+      });
+      const realClassName = classNameArr.filter((element) => {
+        // 추출한 className배열에서 inputValue와 일치하는 값만 걸러냄
+        return searchValue == element;
+      });
 
-      if (className == searchValue) { // 같으면
-        identifier = 1;
-        childBtn.innerText = className; // 새로생길 버튼의 텍스트값으로
+      if (realClassName[0] != undefined) {
+        identifier = 1; // 식별자
+        childBtn.innerText = realClassName[0]; // 새롭게 생성한 버튼 수업병으로
       } else {
+        childBtn.remove(); // 일치 안하면 생성한 버튼 삭제
+        br.remove();
         alert("수업이 없습니다.");
       }
     })
     .then((err) => {
       console.log(err);
     });
+
+  if (identifier == 1) {
+    // 식별자가 1(일치하는 수업명이 있으면)
+    searchInput.insertAdjacentElement("afterend", childBtn); // 인풋창 뒤에 버튼 달고
+    searchInput.insertAdjacentElement("afterend", br);
+    identifier = 0; // 식별자 값 초기화
+  }
 }
 ```
 
