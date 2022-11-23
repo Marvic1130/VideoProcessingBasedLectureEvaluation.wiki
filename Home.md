@@ -116,7 +116,7 @@ module.exports.delete = async (req, res) => {
 > 2. pb파일 불러오기
 
 
-### Error.1: pb파일 생성
+### Error NO.1: pb파일 생성
 
 pb파일을 생성하는 방법을 구글링으로 찾아봤을 때 model.save() 메소드를 사용해서 저장할 수 있다는 글을 보고 
 생성했지만, 결론적으로 pb파일을 OpenCv에서 사용하려면 model.save() 메소드로 생성하면 안된다.
@@ -177,7 +177,7 @@ tf.io.write_graph(graph_or_graph_def=frozen_func.graph,
                   as_text=True)
 ```
 
-### Error.2: pb 파일 불러오기
+### Error NO.2: pb 파일 불러오기
 
 위에서 만든 pb파일을 불러오면 성공한다. 하지만 기존에 만들어놓은 코드에 맞지 않고 빠른 개발을 위해 방향을 수정했다.
 
