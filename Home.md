@@ -1,5 +1,60 @@
 # 20221123 진행상황
 
+## 프론트 진행상황
+### 1. 학생 수업 등록전 수업 검색기능 구현
+
+- 수업 검색전
+![검색전](https://user-images.githubusercontent.com/63177849/203535340-130a382e-a80b-4a28-bff3-ac8f5772e921.jpg)
+
+- 수업 검색후
+![검색후](https://user-images.githubusercontent.com/63177849/203535401-bbd70f76-0b84-48f9-8f95-3f2e4b23c179.jpg)
+-> 데이터베이스에 있는 수업명중에 검색input.value와 비교하여 똑같으면 데이터베이스에 수업명을 가져와서 버튼으로 등록
+
+- 새로 생긴 버튼 클릭후 수업 등록 완료
+![등록완료](https://user-images.githubusercontent.com/63177849/203535851-1e8d6ea3-596e-419a-b828-d7e6de72f7d4.jpg)
+
+-> 원래는 검색창에 form으로 서버에 요청을 보내서 만들어둔 find모듈로 값을 가져오려 했으나 ejs를 render를 하면 창이 새로고침되서 새로운 방법이 필요하다 생각
+
+-> form을 삭제하고 검색 버튼에 onclick이벤트를 달아서 axios HTTP통신을 통해서 find모듈에서 json데이터를 가져와 사용하는것으로 해결
+
+### 2. 코드
+```ejs
+<div class="select-container">
+  <div class="classBox">
+    <div class="formBox">
+      <h1 class="classSelectTitle">수업선택</h1>
+      <label for="classSearch">수업명</label>
+      <input type="text" id="classSearch" name="keyword" /><br />
+      <br /><button type="submit" id="searchBtn" onclick="searchSubmit()">
+        검색
+      </button>
+    </div>
+  </div>
+</div>
+```
+```javascript
+function searchSubmit() {
+  console.log("axios active");
+
+  axios
+    .get("http://localhost:3000/class/find/?keyword")
+    .then((res) => {
+      const className = res.data[0].className; // 데베 수업 이름
+      const searchValue = searchInput.value; // 검색 input value
+
+      if (className == searchValue) { // 같으면
+        identifier = 1;
+        childBtn.innerText = className; // 새로생길 버튼의 텍스트값으로
+      } else {
+        alert("수업이 없습니다.");
+      }
+    })
+    .then((err) => {
+      console.log(err);
+    });
+}
+```
+
 ## 백엔드 진행상황
 ### 1.등록한 클래스 삭제
 
