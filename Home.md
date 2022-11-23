@@ -1,5 +1,35 @@
 # 20221123 진행상황
 
+## 백엔드 진행상황
+### 1.등록한 클래스 삭제
+
+- 백엔드 클래스 삭제 전
+![image](https://user-images.githubusercontent.com/73984822/203531765-08771149-59ea-46eb-970a-b3110e8b6245.png)
+
+![image](https://user-images.githubusercontent.com/73984822/203531833-98c95b33-2141-4ab1-9380-b49dff9057e6.png)
+
+- 백엔드 클래스 삭제 후
+![image](https://user-images.githubusercontent.com/73984822/203531911-48f0956a-6c37-42db-b59c-24cdc41a69f7.png)
+
+![image](https://user-images.githubusercontent.com/73984822/203532027-cd3aa052-0fca-4e87-bc83-4bac01f88246.png)
+
+
+```javascript
+module.exports.delete = async (req, res) => {
+  const { hiddenValue } = req.body;
+  const { id } = req.user;
+  const professor = await Professor.findOne({ where: { id } });
+  try {
+    if (professor) {
+      await Class.destroy({ where: { className: hiddenValue } });
+      return redirect("/pClass");
+    }
+  } catch (err) {
+    console.log(err);
+  }
+};
+```
+
 ## 머신러닝 진행상황
 
 
