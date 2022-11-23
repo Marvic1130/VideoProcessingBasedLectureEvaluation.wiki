@@ -110,6 +110,166 @@ module.exports.delete = async (req, res) => {
 
 ## 머신러닝 진행상황
 
+### 1. 저번주에 발생한 에러 해결
+
+> 1. pb, pbtxt파일 생성관련 문제
+> 2. pb파일 불러오기
+
+
+1.pb파일 생성
+
+pb파일을 생성하는 방법을 구글링으로 찾아봤을 때 model.save() 메소드를 사용해서 저장할 수 있다는 글을 보고 
+생성했지만, 결론적으로 pb파일을 OpenCv에서 사용하려면 model.save() 메소드로 생성하면 안된다.
+
+기존 TensorFlow1에서는 ```tf.train.write_graph()```메소드를 사용하여 pb, pbtxt파일을 생성했다.
+
+```python
+tf.train.write_graph(
+    sess.graph_def,
+    "./",
+    "graph.pb",
+    as_text=True #True는 pbtxt파일, False는 pb파일
+)
+```
+하지만 위에코드에서 ```sess.graph_def```는 tensorflow1에서 ```tf.Session```이라는 객체를 사용해야하는데 Tensorflow2에서는 Session이 사라졌다.
+
+그리고 TensorFlow1, 2 둘다 배포된 지 얼마 안된(1은 2015년 말 공개, 2는 2020년) 프래임워크라 정보가 많이 없었다.
+
+OpenCv에서 pb파일을 사용하려면 Graph를 freezen을 해야한다.
+TensorFlow2에서 그래프를 저장하는 방법은 아래의 코드를 사용하면 된다.
+
+```python
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.python.framework.convert_to_constants import convert_variables_to_constants_v2
+import numpy as np
+
+frozen_out_path = './models/1018F260c/'
+frozen_graph_filename = 'graph'
+model = keras.models.load_model('./models/1018F260c/1018F260c.h5')
+
+full_model = tf.function(lambda x: model(x))
+full_model = full_model.get_concrete_function(
+    tf.TensorSpec(model.inputs[0].shape, model.inputs[0].dtype))
+
+frozen_func = convert_variables_to_constants_v2(full_model)
+frozen_func.graph.as_graph_def()
+
+layers = [op.name for op in frozen_func.graph.get_operations()]
+print("-" * 60)
+print("Frozen model layers: ")
+for layer in layers:
+    print(layer)
+print("-" * 60)
+print("Frozen model inputs: ")
+print(frozen_func.inputs)
+print("Frozen model outputs: ")
+print(frozen_func.outputs)
+
+tf.io.write_graph(graph_or_graph_def=frozen_func.graph,
+                  logdir=frozen_out_path,
+                  name=f"{frozen_graph_filename}.pb",
+                  as_text=False)
+
+tf.io.write_graph(graph_or_graph_def=frozen_func.graph,
+                  logdir=frozen_out_path,
+                  name=f"{frozen_graph_filename}.pbtxt",
+                  as_text=True)
+```
+
+### 2. pb 파일 불러오기
+
+위에서 만든 pb파일을 불러오면 성공한다. 하지만 기존에 만들어놓은 코드에 맞지 않고 빠른 개발을 위해 방향을 수정했다.
+
+원래 생각한 방식은 영상에서 pb파일에서 가져온 네트워크와 가중치를 이용하여 눈 부분을 인식하여 바로 예측을 하려했다.
+
+현재 개발한 방식은 얼굴 전체를 인식하여 그 부분에서 눈 주변을 크롭한 후 그 이미지를 가지고 예측하는 방식을 사용했다.
+
+얼굴을 인식하는 가중치,네트워크 파일은 기존 _**CreateData.py**_ 에서 사용한 _**models/deploy.prototxt**_(model파일), _**models/deploy.prototxt**_(config) 를 사용했다.
+
+눈 깜빡임 인식 코드
+
+```python
+import sys
+
+import cv2
+import numpy as np
+from keras.models import load_model
+
+caffemodel_path = './CreateTrainingData/models/res10_300x300_ssd_iter_140000.caffemodel'
+prototxt_path= './CreateTrainingData/models/deploy.prototxt'
+model_path = './models/1018F2623/1018F2623.h5'
+net = cv2.dnn.readNet(model=caffemodel_path, config=prototxt_path)
+
+model = load_model(model_path)
+if net.empty():
+    print('Net is empty!')
+    sys.exit(1)
+
+cap = cv2.VideoCapture(0)
+i = 0
+
+while cap.isOpened():
+    ret, frame = cap.read()
+    if not ret:
+        break
+
+    h, w = frame.shape[:2]
+
+    blob = cv2.dnn.blobFromImage(frame, scalefactor=1, size=(300, 300))
+    net.setInput(blob)
+    dets = net.forward()
+
+    for i in range(dets.shape[2]):
+        confidence = dets[0, 0, i, 2]
+        if confidence < 0.5:
+            continue
+
+        x1 = int(dets[0, 0, i, 3] * w)
+        y1 = int(dets[0, 0, i, 4] * h)
+        x2 = int(dets[0, 0, i, 5] * w)
+        y2 = int(dets[0, 0, i, 6] * h)
+
+        face = frame[y1:y2, x1:x2]
+        face = face/256
+
+        if (x2 >= w or y2 >= h):
+            continue
+        if (x1<=0 or y1<=0):
+            continue
+
+        height_dist = (y2 - y1) // 2
+        crop = frame[y1: y2 - height_dist, x1: x2]
+        crop = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+        face_input = cv2.resize(crop, (192, 128))
+        face_input = np.expand_dims(face_input, axis=0)
+        face_input = np.array(face_input)
+
+        modelpredict = model.predict(face_input)
+        mask=modelpredict[0][0]
+        nomask=modelpredict[0][1]
+
+        on = modelpredict[0][0]
+        off = modelpredict[0][1]
+
+        if mask > nomask:
+            color = (0, 255, 0)
+            label = 'Eyes on %d%%' % (on * 100)
+        else:
+            color = (0, 0, 255)
+            label = 'Eyes off %d%%' % (off * 100)
+
+        cv2.rectangle(frame, pt1=(x1, y1), pt2=(x2, y2), thickness=2, color=color, lineType=cv2.LINE_AA)
+        cv2.putText(frame, text=label, org=(x1, y1 - 10), fontFace=cv2.FONT_HERSHEY_SIMPLEX, fontScale=0.8,
+                    color=color, thickness=2, lineType=cv2.LINE_AA)
+
+    cv2.imshow('masktest', frame)
+
+    key = cv2.waitKey(1)
+    if key == 27:
+        break
+
+```
 
 # 20221116 진행상황
 
