@@ -1,132 +1,416 @@
-# 220915 회의 내용 및 진행상황
+# 20221116 진행상황
 
-## 회의 내용
+## 백엔드 진행상황
 
-1. 각자 아이디어를 하나씩 가져오기로 해서 아이디어 회의 후 가장 인기가 좋았던
-아이디어인 "인공지능을 이용한 눈 깜빡임 횟수를 통해 집중도를 검출하는 프로젝트" 선정
+### 1.프론트와 서버 연결
+### 2.교수, 학생 로그인 분류
+![학생로그인](https://user-images.githubusercontent.com/96903384/202244802-71d363a4-fd88-425b-bf12-ab6297756625.PNG)
+![회원가입1](https://user-images.githubusercontent.com/96903384/202244870-174a9cdb-9e9f-4282-a4f6-409740a0e869.PNG)
+![회원가입 교수](https://user-images.githubusercontent.com/96903384/202244943-3a9a70d8-c276-406a-bcfc-d09c5a7db099.PNG)
+![회원가입 학생](https://user-images.githubusercontent.com/96903384/202244962-315a0a98-0c8d-40e3-962f-4fd843a66f09.PNG)
 
-2. 카메라로 사람의 눈 깜박임 횟수나 눈을 감고 있는 시간등을 측정하여
-수업 or 강의의 집중도를 웹에 데이터로 표시하는 프로젝트
+교수 로그인 진행
 
-## 진행 상황
+![교수로그인](https://user-images.githubusercontent.com/96903384/202153981-1054b80e-61bc-49ee-9533-a4f5432705c2.PNG)
 
-데이터 수집 -> 전처리 -> 라벨링 -> 학습 순서로 진행 예정
+![pclass수업페이지](https://user-images.githubusercontent.com/96903384/202154304-4455c0ae-5a7b-4247-ac19-13c4094303b5.PNG)
 
-먼저 눈 깜빡임을 학습시키기 위해 눈을 뜬 사진과 눈을 감고있는 사진을 각각 학습시켜야 한다.
+![교수님 수업등록 페이지;](https://user-images.githubusercontent.com/96903384/202154358-852bf9a4-2923-47a9-8c87-05838d80ef45.PNG)
 
-데이터 전처리를 위해 Open Cv를 이용하여 사진 or 영상에서 얼굴을 인식하여 얼굴 부분을 크롭해서 저장해야한다.
+학생 로그인 진행
 
-1주차에 사용한 코드에서는 haarcascade를 사용했는데 마스크를 쓰고 있으면 얼굴로 인식하지 않는 문제가 발생한다.
+![학생 로그인,,](https://user-images.githubusercontent.com/96903384/202154763-1741cf3b-9227-48d3-9bee-8bf1c9098329.PNG)
 
-***
+![학생 로그인 페이지](https://user-images.githubusercontent.com/96903384/202154956-ad3ce8cc-2c80-4090-aea2-1a249da458cd.PNG)
 
-# 220928 회의 내용 및 진행상황
-
-## 회의 내용
- 이번 주는 페이지 레이아웃을 같이 디자인했다.
-앞으로는 아직 미완성인 페이지 레이아웃을 다듬고 얼굴인식이 되어 나온 사진 파일들을 라벨링 하여 프로그램에 학습 시킬 계획이다.
-
-## 진행 상황
- 처음에는 로그인 기능을 학생들(회원)과 관리자(교수 or 선생)으로 구상하였으나 수업 집중도를 데이터로 보여주는데 굳이 로그인 시스템을 두 가지로 나눌 필요가 없다고 판단하여 로그인은 관리자만 가능하도록 변경하고 관리자는 수업을 등록하는 기능과 자신의 수업 들을 관리할 수 있는 기능으로 편성했다.
-
-<img width="217" alt="스크린샷 2022-09-29 오전 9 09 02" src="https://user-images.githubusercontent.com/63188145/192909925-c87a6e31-4751-403f-9260-affb81dc4e6c.png">
-
- 지난주에 마스크, 모자 등으로 얼굴이 가려지면 인식이 안되었던 문제를 해결하여 이제 마스크 모자등으로 얼굴이 가려져도 얼굴인식에 문제가 없다.
-
-***
-
-# 221005 회의 내용 및 진행상황
-
-## 교수님의 피드백
-
-## 회의 내용
+![sclass수업 선택](https://user-images.githubusercontent.com/96903384/202155034-0edcc926-66dd-4d91-ac61-8449d14a9c13.PNG)
 
 
 
-## 진행 상황
+``` javascript
+const passport = require("passport");
+const { Strategy: LocalStrategy } = require("passport-local");
+const bcrypt = require("bcrypt");
+const Student = require("../models/Student");
+const Professor = require("../models/Professor");
 
-- 백엔드 진행 상황
-    1. 서버 구축(node.js 의 express)
-    2. mysql db 연동 및 model 구조화 작업
-        * user model
-        * class model
-- 프론트 진행 상황
-    1. 메인페이지 html, css 작업
-    2. 작업하며 레이아웃 수정
+module.exports = () => {
+  passport.use(
+    new LocalStrategy(
+      {
+        // 프론트에서 req.body에 넣어주는 정보. 객체 key 값을 정확히 적어줘야한다.
+        usernameField: "id", // req.body = { userId: 'abcd', passport: 'xxx' }
+        passwordField: "pw",
+      },
+      async (id, pw, done) => {
+        try {
+          const student = await Student.findOne({ where: { id } });
+          if (!student) {
+            // student에 유저가 있는지 확인 후 유저가 없다면
+            const professor = await Professor.findOne({ where: { id } });
+            if (!professor) {
+              return done(null, false, {
+                reason: "존재하지 않는 사용자입니다.",
+              });
+            }
+            const result = await bcrypt.compare(pw, professor.pw);
+            if (result) {
+              -console.log("교수 로그인 입니다.");
+              return done(null, professor);
+            }
+            return done(null, false, { reason: "비밀번호가 틀립니다." }); // 비밀번호 틀렸을 때
+          }
+          const result = await bcrypt.compare(pw, student.pw);
+          if (result) {
+            // 유저가 있다면 비밀번호 확인 후 done 두 번째 인자로 유저 정보 넘김
+            console.log("학생 로그인입니다.");
+            return done(null, student);
+          }
+          return done(null, false, { reason: "비밀번호가 틀립니다." }); // 비밀번호 틀렸을 때
+        } catch (e) {
+          console.error(e);
+          return done(e); // 서버 에러가 있는 경우 done 첫 번째 인자로 error 정보 넘김
+        }
+      }
+    )
+  );
+};
 
-![캡스톤1](https://user-images.githubusercontent.com/63177849/194087797-2b30c44d-7e1a-4382-87ef-ccb634925878.png)
-![캡스톤2](https://user-images.githubusercontent.com/63177849/194087816-481fe86f-8a1b-45c0-bec5-cd89c1d01078.png)
+```
+usercontroller
+``` javascrip
 
-***
+    return req.login(user, async (loginErr) => {
+      const id = user.id;
+      // req.login() 요청으로 passport.serializeUser() 실행
+      if (loginErr) {
+        return next(loginErr);
+      } else if (!loginErr) {
+        try {
+          const student = await Student.findOne({ where: { id } });
+          if (student) {
+            return res.redirect("/sClass");
+          } else {
+            return res.redirect("/pCalss");
+          }
+        } catch (error) {
+          console.log(error);
+        }
+      }
+    });
+  })(req, res, next);
+```
 
-# 221012 회의 내용 및 진행상황
+## 딥러닝 진행상황
 
-## 진행 상황
-* **프로젝트 수정**<br/> 
-    눈 깜박임과 환경변수를 통한 집중도 테스트 -> **눈 깜박임과 지역변수를 통하여 강의 평가의 정확성 측정 할 
-    수 있는 강의 평가 사이트 제작**
-* **변경 이유**<br/>
-    프로젝트를 진행함에 있어서 확실한 목적성이 없어 프로젝트가 유동적으로 변하고 그에 따라 UI가 계속적으로 
-    변해, 확실한 목적성이 있는 프로젝트로 변경
+학습된 모델을 opencv에서 불러오려면 cv2.dnn.readNet()메소드를 사용하는데 이메소드의 인자로 훈련된 가중치와 네트워크를 담고있는 파일을 넣어줘야한다.
+ 
+![스크린샷 2022-11-16 오후 10 35 37](https://user-images.githubusercontent.com/63188145/202194673-7a9feb6a-cb61-44f4-8979-a30772f3cccf.png)
 
-## 프로젝트 UI
-<초기 페이지><br/>
-![로그인 페이지2](https://user-images.githubusercontent.com/96903384/195367662-6ecba8f4-d8af-475e-9ba1-84ed3927ec67.PNG)
+이때 .pb파일과 .pbtxt파일을 생성한 후 불러와야하는데 아래와 같은 문제를 직면했다.
 
-<회원가입 페이지><br/>
- _교수 회원가입과 학생 회원가입 분류_<br/>
-![화원가입2](https://user-images.githubusercontent.com/96903384/195367731-064a8ef3-41fe-4a04-878e-6b3ab54ad94a.PNG)
+1. pbtxt파일 생성 불가
+> 1번 문제는 현재 사용하고 있는 Tensorflow2에서 pbtxt파일을 생성할 수 없는 상태이다. 아래의 코드는 Tensorflow1에서만 사용할 수 있는 메소드
+``` python
+tf.train.write_graph(
+    graph_or_graph_def,
+    logdir,
+    name,
+    as_text=True
+)
+```
 
-<학생 페이지><br/>
-![기본페이지2](https://user-images.githubusercontent.com/96903384/195368202-1b6a14d1-0f1d-433f-9dd4-6da253e2c380.PNG)
+2. pb파일 불러오기 실패
+> saved_model.pb파일은 불러왔을 때 아래와 같은 오류가 뜬다
 
-![수업등록후 페이지](https://user-images.githubusercontent.com/96903384/195368447-6d8b2c82-f685-4d67-8524-2657d3b186e8.PNG)
-
-![강의평가2](https://user-images.githubusercontent.com/96903384/195368868-72ce1a5c-57ef-4462-94d7-215cf1a717bc.PNG)
-
-<교수 페이지><br/>
-
-![2222](https://user-images.githubusercontent.com/96903384/195379412-65db6a95-940b-4c50-9333-af44e5180242.PNG)
-
-![수업등록후 페이지](https://user-images.githubusercontent.com/96903384/195368447-6d8b2c82-f685-4d67-8524-2657d3b186e8.PNG)
-
-![수업등록](https://user-images.githubusercontent.com/96903384/195369371-3a05ec26-3aeb-47ed-aa86-c3e5d1e4f0b6.PNG)
-
-![그래프2](https://user-images.githubusercontent.com/96903384/195369401-9be03562-641c-4661-8105-f218d7975358.PNG)
-
-- 백엔드 진행 상황
-    1. 프로젝트 수정에 따른 user DB모델 수정
-    2. Routers 생성 및 모듈화를 위해 Controllers에 콜백 함수 작성
-
-![controllers](https://user-images.githubusercontent.com/96903384/195380765-cba0df9e-3cf0-4041-90b0-863e0b1c438d.PNG)
-
-- 프론트 진행 상황
-    1. 로그인 페이지 작업
-    2. 작업하며 새로운 레이아웃 수정 진행중
-
-![캡스톤 로그인 페이지](https://user-images.githubusercontent.com/63177849/195348891-c0d3d307-bc2b-4368-960e-88599ec9cdd6.jpg)
-
-***
-
-# 221026 회의 내용 및 진행상황
+```
+[libprotobuf ERROR /Users/xperience/actions-runner/_work/opencv-python/opencv-python/opencv/3rdparty/protobuf/src/google/protobuf/wire_format_lite.cc:581] String field 'opencv_tensorflow.FunctionDef.Node.ret' contains invalid UTF-8 data when parsing a protocol buffer. Use the 'bytes' type if you intend to send raw bytes. 
+Traceback (most recent call last):
+  File "/Users/admin/Desktop/Project/VideoProcessingBasedLectureEvaluation/MachineLearning/BlinkingRecognition.py", line 7, in <module>
+    net = cv2.dnn.readNet(model_path, framework='tensorflow')
+cv2.error: OpenCV(4.6.0) /Users/xperience/actions-runner/_work/opencv-python/opencv-python/opencv/modules/dnn/src/tensorflow/tf_io.cpp:42: error: (-2:Unspecified error) FAILED: ReadProtoFromBinaryFile(param_file, param). Failed to parse GraphDef file: ./models/1018F260c/saved_model.pb in function 'ReadTFNetParamsFromBinaryFileOrDie'
 
 
-- 프론트 진행 사항
-    1. 학생 수업 등록 페이지 작업 완료 (교수와 학생 수업 등록 페이지 구분)
+```
 
-![학생 수업 등록 페이지](https://user-images.githubusercontent.com/63177849/198056587-0d45180a-5423-4d0f-93bf-52fe4cc56025.jpg)
+검색결과 .pb파일에 문제가 있을 수 있다는 결론을 얻을 수 있었다.
 
-![학생 수업 등록 페이지2](https://user-images.githubusercontent.com/63177849/198056604-a085b3c0-aa02-4ac7-96b3-aa7aeb20a713.jpg)
+3. cv2.dnn.readNet()메소드에 .h5파일을 넣어본다.
+> 위의 방법을 사용했을 때 파일을 읽어오는게 가능했다. 하지만 .h5 넣었을 때 어떻게 사용해야하는지 잘 모르겠다.
+기존에 사용하던 .pb, .pbtxt(.caffemodel, prototxt)파일을 인수로 넣어서 사용하는 방법을 쓰면 에러가 난다.
 
-![수업 등록 페이지3](https://user-images.githubusercontent.com/63177849/198056624-ca9732e9-9d49-4ebd-ba96-3ba2744c0f40.jpg)
 
-* 프론드 핵심 코드 리뷰
+# 221108 회의 내용 및 진행상황
 
-![학생 수업 등록 페이지3](https://user-images.githubusercontent.com/63177849/198056914-bac9bf14-5896-4170-9a74-4877f36c0db5.jpg)
+## - 프론트 진행상황
 
--> 평소에는 숨겨져 있는 수업 등록 UI를 +버튼을 클릭하면 나타나고 수업을 선택하고 등록 완료 버튼을 클리하면 수업 목록에 새로운 엘리먼트로 버튼이 추가되는 구조입니다.
+### 1. 수업 집중도 데이터 페이지 구현
 
-***
+![데이터페이지](https://user-images.githubusercontent.com/63177849/200557731-9ce832ae-0c81-4b01-b793-4b57cf87ead3.png)
+
+-> 실제 수업의 집중도와 학생이 강의평가에서 평가한 집중도 데이터를 수치화해 그래프로 표현
+
+### 2. 수업 집중도 데이터 페이지 핵심 코드
+
+```html
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.2/Chart.min.js"></script>
+<canvas id="canvas" style="display: inline-block; width: 450px; height: 350px; position: relative; right: 45px;"></canvas
+          ><br />
+          <div class="labelBoxStick">
+            <label for="realDataStick" id="realDataStick">실제 집중도</label>
+            <br />
+            <label for="lectureDataStick" id="lectureDataStick"
+              >강의평가 집중도</label
+            ><br />
+          </div>
+          <div class="progress-bar-real">
+            <div class="progressReal"></div>
+          </div>
+          <div class="progress-bar-lecture">
+            <div class="progressLecture"></div>
+          </div>
+```
+
+``` javascript
+// chart
+new Chart(document.getElementById("canvas"), {
+  type: "line",
+  data: {
+    labels: ["1", "2", "3", "4", "5", "6", "7"],
+    datasets: [
+      {
+        label: "수업 집중도",
+        data: [10, 3, 30, 23, 10, 5, 50],
+        borderColor: "rgba(255, 201, 14, 1)",
+        fill: true,
+        lineTension: 0, // 직선을 그리려면 0
+      },
+      {
+        label: "강의평가 집중도",
+        data: [1, 3, 15, 10, 25, 30, 5],
+        borderColor: "skyblue",
+        fill: true,
+        lineTension: 0,
+      },
+    ],
+  },
+  options: {
+    responsive: false, // false면 차트 크기 조정 가능
+    title: {
+      display: true,
+      text: "수업 + 강의평가 집중도",
+    },
+    tooltips: {
+      // 그래프에 마우스 대면 데이터 텍스트로 보여주는 툴팁
+      mode: "index", // 동일한 인데스인 항목을 찾습니다.
+      intersect: false, // 툴팁 모드는 마우스 위치가 요소를 교차할 때만 적용
+    },
+    hover: {
+      mode: "nearest", // 점과 가장 가까운 거리에 있는 항목들을 가져옵니다.
+      intersect: true,
+    },
+    scales: {
+      xAxes: [
+        {
+          // x축
+          display: true,
+          scaleLabel: {
+            display: true,
+            labelString: "hour",
+          },
+        },
+      ],
+      yAxes: [
+        {
+          // y축
+          display: true,
+          ticks: {
+            suggestedMin: 0,
+          },
+          scaleLabel: {
+            display: true,
+            labelString: "concentration",
+          },
+        },
+      ],
+    },
+  },
+});
+
+// 막대 그래프
+const progressReal = document.querySelector(".progressReal");
+const progressLecture = document.querySelector(".progressLecture");
+
+let realData = 80;
+let lectureData = 20;
+
+progressReal.style.width = realData;
+progressReal.innerHTML = `<span>${realData}%</span>`;
+
+progressLecture.style.width = realData;
+progressLecture.innerHTML = `<span>${lectureData}%</span>`;
+
+```
+
+### 3. 향후 계획
+-> 백엔드와 연계하는 작업을 주로 할 예정이고 웹페이지가 완성되면 수집한 데이터로 테스트 시험해 볼 예정
+
+## 백엔드 진행 상황
+1.passport 로그인 구현
+2. 강의 평가  DB테이블 구축
+
+``` javascript
+const passport = require("passport");
+const { Strategy: LocalStrategy } = require("passport-local");
+
+const bcrypt = require("bcrypt");
+
+const Student = require("../models/Student");
+
+const passportConfig = { usernameField: "id", passwordField: "pw" };
+
+const passportVerify = async (id, pw, done) => {
+  try {
+    const user = await Student.findOne({ where: { id } });
+    if (!user) {
+      done(null, false, { message: "존재하지 않는 사용자 입니다." });
+      return;
+    }
+
+    const compareResult = await bcrypt.compare(pw, user.pw);
+
+    if (compareResult) {
+      done(null, user);
+      return;
+    }
+
+    done(null, false, { reason: "올바르지 않은 비밀번호 입니다." });
+  } catch (error) {
+    console.error(error);
+    done(error);
+  }
+};
+
+module.exports = () => {
+  passport.use("local", new LocalStrategy(passportConfig, passportVerify));
+};
+```
+
+``` javascript
+module.exports.login = async (req, res) => {
+  try {
+    // 아까 local로 등록한 인증과정 실행
+    passport.authenticate("local", (passportError, user, info) => {
+      // 인증이 실패했거나 유저 데이터가 없다면 에러 발생
+      if (passportError || !user) {
+        res.status(400).json({ message: info });
+        return;
+      }
+      // user데이터를 통해 로그인 진행
+      req.login(user, { session: false }, (loginError) => {
+        if (loginError) {
+          res.send(loginError);
+          return;
+        }
+        // 클라이언트에게 JWT생성 후 반환
+        const token = jwt.sign(
+          { id: user.id, name: user.name, auth: user.auth },
+          process.env.ACCESS_SECRET,
+          { expiresIn: "1m", issuer: "jungseok" }
+        );
+        const refresh = jwt.sign(
+          {
+            id: user.id,
+            name: user.name,
+            auth: user.auth,
+          },
+          process.env.REFRESH_SECRET,
+          { expiresIn: "10m", issuer: "jungseok" }
+        );
+        console.log("token: ", token);
+        console.log("refresh:", refresh);
+        res.redirect("/main");
+      });
+    })(req, res);
+  } catch (error) {
+    console.error(error);
+    next(error);
+  }
+};
+```
+![로그인](https://user-images.githubusercontent.com/96903384/200614480-9e2f05cb-d54a-4488-819e-0ff1854be078.PNG)
+
+![토큰](https://user-images.githubusercontent.com/96903384/200614575-53bfa15f-746f-4484-9965-7dc4011cd74c.PNG)
+
+![로그인 오류](https://user-images.githubusercontent.com/96903384/200614516-c2ae02d4-8c96-4d6b-a2d3-702e0d5d5eb3.PNG)
+
+2.강의평가 DB구축
+``` javascript
+const Sequelize = require("sequelize");
+//
+module.exports = class User extends Sequelize.Model {
+  static init(sequelize) {
+    return super.init(
+      {
+        q1: {
+          type: Sequelize.INTEGER(20),
+          allowNull: false,
+        },
+        q2: {
+          type: Sequelize.INTEGER(20),
+          allowNull: false,
+        },
+        q3: {
+          type: Sequelize.INTEGER(20),
+          allowNull: false,
+        },
+        q4: {
+          type: Sequelize.INTEGER(20),
+          allowNull: false,
+        },
+        q5: {
+          type: Sequelize.INTEGER(20),
+          allowNull: false,
+        },
+        q6: {
+          type: Sequelize.STRING(255),
+          allowNull: false,
+        },
+      },
+      {
+        sequelize,
+        timestamps: false,
+        underscored: false,
+        modelName: "Evaluation", // 모델 이름을 설정, 노드 프로젝트에서 사용
+        tableName: "Evaluation",
+        paranoid: false,
+        charset: "utf8", //한글을 입력하기 위한 설정
+        collate: "utf8_general_ci", //한글을 입력하기 위한 설정
+      }
+    );
+  }
+
+  static associate(db) {
+    db.Evaluation.belongsTo(db.Class, {
+      foreignKey: "CevaluationId",
+      sourceKey: "id",
+    });
+  }
+};
+```
+![강의평가 질문 디비](https://user-images.githubusercontent.com/96903384/200617177-9869db0e-0e21-4799-80e9-d5392b32b14c.PNG)
+
+## 머신러닝 진행상황
+
+저번주에는 약 3000개의 데이터를 가지고 학습하여 아래와 같은 결과를 얻을 수 있었다.
+
+![199227222-31b9f47e-a5e4-4cf0-a36b-fbb897dad66a](https://user-images.githubusercontent.com/63188145/200745406-c92bc79a-240d-4639-8bd3-d474983e97cb.png)
+
+이번주에는 약 4000개의 데이터를 학습하여 아래와 같은 결과가 나왔다.
+
+<img width="320" alt="스크린샷 2022-11-09 오후 2 05 59" src="https://user-images.githubusercontent.com/63188145/200745573-19643455-f169-41d6-806e-149cc33767f5.png">
+
+![스크린샷 2022-11-08 오후 11 07 14](https://user-images.githubusercontent.com/63188145/200745586-b5c88870-5b27-45ad-bef1-4278223b8e0e.png)
 
 # 201101 회의 내용 및 진행상황
 
@@ -429,416 +713,133 @@ print("F1-score: {:.2%}".format(f1_score(Y_test, Y_pred, average='macro')))
 
 ***
 
-# 221108 회의 내용 및 진행상황
 
-## - 프론트 진행상황
+# 221026 회의 내용 및 진행상황
 
-### 1. 수업 집중도 데이터 페이지 구현
 
-![데이터페이지](https://user-images.githubusercontent.com/63177849/200557731-9ce832ae-0c81-4b01-b793-4b57cf87ead3.png)
+- 프론트 진행 사항
+    1. 학생 수업 등록 페이지 작업 완료 (교수와 학생 수업 등록 페이지 구분)
 
--> 실제 수업의 집중도와 학생이 강의평가에서 평가한 집중도 데이터를 수치화해 그래프로 표현
+![학생 수업 등록 페이지](https://user-images.githubusercontent.com/63177849/198056587-0d45180a-5423-4d0f-93bf-52fe4cc56025.jpg)
 
-### 2. 수업 집중도 데이터 페이지 핵심 코드
+![학생 수업 등록 페이지2](https://user-images.githubusercontent.com/63177849/198056604-a085b3c0-aa02-4ac7-96b3-aa7aeb20a713.jpg)
 
-```html
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.2/Chart.min.js"></script>
-<canvas id="canvas" style="display: inline-block; width: 450px; height: 350px; position: relative; right: 45px;"></canvas
-          ><br />
-          <div class="labelBoxStick">
-            <label for="realDataStick" id="realDataStick">실제 집중도</label>
-            <br />
-            <label for="lectureDataStick" id="lectureDataStick"
-              >강의평가 집중도</label
-            ><br />
-          </div>
-          <div class="progress-bar-real">
-            <div class="progressReal"></div>
-          </div>
-          <div class="progress-bar-lecture">
-            <div class="progressLecture"></div>
-          </div>
-```
+![수업 등록 페이지3](https://user-images.githubusercontent.com/63177849/198056624-ca9732e9-9d49-4ebd-ba96-3ba2744c0f40.jpg)
 
-``` javascript
-// chart
-new Chart(document.getElementById("canvas"), {
-  type: "line",
-  data: {
-    labels: ["1", "2", "3", "4", "5", "6", "7"],
-    datasets: [
-      {
-        label: "수업 집중도",
-        data: [10, 3, 30, 23, 10, 5, 50],
-        borderColor: "rgba(255, 201, 14, 1)",
-        fill: true,
-        lineTension: 0, // 직선을 그리려면 0
-      },
-      {
-        label: "강의평가 집중도",
-        data: [1, 3, 15, 10, 25, 30, 5],
-        borderColor: "skyblue",
-        fill: true,
-        lineTension: 0,
-      },
-    ],
-  },
-  options: {
-    responsive: false, // false면 차트 크기 조정 가능
-    title: {
-      display: true,
-      text: "수업 + 강의평가 집중도",
-    },
-    tooltips: {
-      // 그래프에 마우스 대면 데이터 텍스트로 보여주는 툴팁
-      mode: "index", // 동일한 인데스인 항목을 찾습니다.
-      intersect: false, // 툴팁 모드는 마우스 위치가 요소를 교차할 때만 적용
-    },
-    hover: {
-      mode: "nearest", // 점과 가장 가까운 거리에 있는 항목들을 가져옵니다.
-      intersect: true,
-    },
-    scales: {
-      xAxes: [
-        {
-          // x축
-          display: true,
-          scaleLabel: {
-            display: true,
-            labelString: "hour",
-          },
-        },
-      ],
-      yAxes: [
-        {
-          // y축
-          display: true,
-          ticks: {
-            suggestedMin: 0,
-          },
-          scaleLabel: {
-            display: true,
-            labelString: "concentration",
-          },
-        },
-      ],
-    },
-  },
-});
+* 프론드 핵심 코드 리뷰
 
-// 막대 그래프
-const progressReal = document.querySelector(".progressReal");
-const progressLecture = document.querySelector(".progressLecture");
+![학생 수업 등록 페이지3](https://user-images.githubusercontent.com/63177849/198056914-bac9bf14-5896-4170-9a74-4877f36c0db5.jpg)
 
-let realData = 80;
-let lectureData = 20;
+-> 평소에는 숨겨져 있는 수업 등록 UI를 +버튼을 클릭하면 나타나고 수업을 선택하고 등록 완료 버튼을 클리하면 수업 목록에 새로운 엘리먼트로 버튼이 추가되는 구조입니다.
 
-progressReal.style.width = realData;
-progressReal.innerHTML = `<span>${realData}%</span>`;
+***
 
-progressLecture.style.width = realData;
-progressLecture.innerHTML = `<span>${lectureData}%</span>`;
+# 221012 회의 내용 및 진행상황
 
-```
+## 진행 상황
+* **프로젝트 수정**<br/> 
+    눈 깜박임과 환경변수를 통한 집중도 테스트 -> **눈 깜박임과 지역변수를 통하여 강의 평가의 정확성 측정 할 
+    수 있는 강의 평가 사이트 제작**
+* **변경 이유**<br/>
+    프로젝트를 진행함에 있어서 확실한 목적성이 없어 프로젝트가 유동적으로 변하고 그에 따라 UI가 계속적으로 
+    변해, 확실한 목적성이 있는 프로젝트로 변경
 
-### 3. 향후 계획
--> 백엔드와 연계하는 작업을 주로 할 예정이고 웹페이지가 완성되면 수집한 데이터로 테스트 시험해 볼 예정
+## 프로젝트 UI
+<초기 페이지><br/>
+![로그인 페이지2](https://user-images.githubusercontent.com/96903384/195367662-6ecba8f4-d8af-475e-9ba1-84ed3927ec67.PNG)
 
-## 백엔드 진행 상황
-1.passport 로그인 구현
-2. 강의 평가  DB테이블 구축
+<회원가입 페이지><br/>
+ _교수 회원가입과 학생 회원가입 분류_<br/>
+![화원가입2](https://user-images.githubusercontent.com/96903384/195367731-064a8ef3-41fe-4a04-878e-6b3ab54ad94a.PNG)
 
-``` javascript
-const passport = require("passport");
-const { Strategy: LocalStrategy } = require("passport-local");
+<학생 페이지><br/>
+![기본페이지2](https://user-images.githubusercontent.com/96903384/195368202-1b6a14d1-0f1d-433f-9dd4-6da253e2c380.PNG)
 
-const bcrypt = require("bcrypt");
+![수업등록후 페이지](https://user-images.githubusercontent.com/96903384/195368447-6d8b2c82-f685-4d67-8524-2657d3b186e8.PNG)
 
-const Student = require("../models/Student");
+![강의평가2](https://user-images.githubusercontent.com/96903384/195368868-72ce1a5c-57ef-4462-94d7-215cf1a717bc.PNG)
 
-const passportConfig = { usernameField: "id", passwordField: "pw" };
+<교수 페이지><br/>
 
-const passportVerify = async (id, pw, done) => {
-  try {
-    const user = await Student.findOne({ where: { id } });
-    if (!user) {
-      done(null, false, { message: "존재하지 않는 사용자 입니다." });
-      return;
-    }
+![2222](https://user-images.githubusercontent.com/96903384/195379412-65db6a95-940b-4c50-9333-af44e5180242.PNG)
 
-    const compareResult = await bcrypt.compare(pw, user.pw);
+![수업등록후 페이지](https://user-images.githubusercontent.com/96903384/195368447-6d8b2c82-f685-4d67-8524-2657d3b186e8.PNG)
 
-    if (compareResult) {
-      done(null, user);
-      return;
-    }
+![수업등록](https://user-images.githubusercontent.com/96903384/195369371-3a05ec26-3aeb-47ed-aa86-c3e5d1e4f0b6.PNG)
 
-    done(null, false, { reason: "올바르지 않은 비밀번호 입니다." });
-  } catch (error) {
-    console.error(error);
-    done(error);
-  }
-};
+![그래프2](https://user-images.githubusercontent.com/96903384/195369401-9be03562-641c-4661-8105-f218d7975358.PNG)
 
-module.exports = () => {
-  passport.use("local", new LocalStrategy(passportConfig, passportVerify));
-};
-```
+- 백엔드 진행 상황
+    1. 프로젝트 수정에 따른 user DB모델 수정
+    2. Routers 생성 및 모듈화를 위해 Controllers에 콜백 함수 작성
 
-``` javascript
-module.exports.login = async (req, res) => {
-  try {
-    // 아까 local로 등록한 인증과정 실행
-    passport.authenticate("local", (passportError, user, info) => {
-      // 인증이 실패했거나 유저 데이터가 없다면 에러 발생
-      if (passportError || !user) {
-        res.status(400).json({ message: info });
-        return;
-      }
-      // user데이터를 통해 로그인 진행
-      req.login(user, { session: false }, (loginError) => {
-        if (loginError) {
-          res.send(loginError);
-          return;
-        }
-        // 클라이언트에게 JWT생성 후 반환
-        const token = jwt.sign(
-          { id: user.id, name: user.name, auth: user.auth },
-          process.env.ACCESS_SECRET,
-          { expiresIn: "1m", issuer: "jungseok" }
-        );
-        const refresh = jwt.sign(
-          {
-            id: user.id,
-            name: user.name,
-            auth: user.auth,
-          },
-          process.env.REFRESH_SECRET,
-          { expiresIn: "10m", issuer: "jungseok" }
-        );
-        console.log("token: ", token);
-        console.log("refresh:", refresh);
-        res.redirect("/main");
-      });
-    })(req, res);
-  } catch (error) {
-    console.error(error);
-    next(error);
-  }
-};
-```
-![로그인](https://user-images.githubusercontent.com/96903384/200614480-9e2f05cb-d54a-4488-819e-0ff1854be078.PNG)
+![controllers](https://user-images.githubusercontent.com/96903384/195380765-cba0df9e-3cf0-4041-90b0-863e0b1c438d.PNG)
 
-![토큰](https://user-images.githubusercontent.com/96903384/200614575-53bfa15f-746f-4484-9965-7dc4011cd74c.PNG)
+- 프론트 진행 상황
+    1. 로그인 페이지 작업
+    2. 작업하며 새로운 레이아웃 수정 진행중
 
-![로그인 오류](https://user-images.githubusercontent.com/96903384/200614516-c2ae02d4-8c96-4d6b-a2d3-702e0d5d5eb3.PNG)
+![캡스톤 로그인 페이지](https://user-images.githubusercontent.com/63177849/195348891-c0d3d307-bc2b-4368-960e-88599ec9cdd6.jpg)
 
-2.강의평가 DB구축
-``` javascript
-const Sequelize = require("sequelize");
-//
-module.exports = class User extends Sequelize.Model {
-  static init(sequelize) {
-    return super.init(
-      {
-        q1: {
-          type: Sequelize.INTEGER(20),
-          allowNull: false,
-        },
-        q2: {
-          type: Sequelize.INTEGER(20),
-          allowNull: false,
-        },
-        q3: {
-          type: Sequelize.INTEGER(20),
-          allowNull: false,
-        },
-        q4: {
-          type: Sequelize.INTEGER(20),
-          allowNull: false,
-        },
-        q5: {
-          type: Sequelize.INTEGER(20),
-          allowNull: false,
-        },
-        q6: {
-          type: Sequelize.STRING(255),
-          allowNull: false,
-        },
-      },
-      {
-        sequelize,
-        timestamps: false,
-        underscored: false,
-        modelName: "Evaluation", // 모델 이름을 설정, 노드 프로젝트에서 사용
-        tableName: "Evaluation",
-        paranoid: false,
-        charset: "utf8", //한글을 입력하기 위한 설정
-        collate: "utf8_general_ci", //한글을 입력하기 위한 설정
-      }
-    );
-  }
+***
 
-  static associate(db) {
-    db.Evaluation.belongsTo(db.Class, {
-      foreignKey: "CevaluationId",
-      sourceKey: "id",
-    });
-  }
-};
-```
-![강의평가 질문 디비](https://user-images.githubusercontent.com/96903384/200617177-9869db0e-0e21-4799-80e9-d5392b32b14c.PNG)
+# 221005 회의 내용 및 진행상황
 
-## 머신러닝 진행상황
+## 교수님의 피드백
 
-저번주에는 약 3000개의 데이터를 가지고 학습하여 아래와 같은 결과를 얻을 수 있었다.
-
-![199227222-31b9f47e-a5e4-4cf0-a36b-fbb897dad66a](https://user-images.githubusercontent.com/63188145/200745406-c92bc79a-240d-4639-8bd3-d474983e97cb.png)
-
-이번주에는 약 4000개의 데이터를 학습하여 아래와 같은 결과가 나왔다.
-
-<img width="320" alt="스크린샷 2022-11-09 오후 2 05 59" src="https://user-images.githubusercontent.com/63188145/200745573-19643455-f169-41d6-806e-149cc33767f5.png">
-
-![스크린샷 2022-11-08 오후 11 07 14](https://user-images.githubusercontent.com/63188145/200745586-b5c88870-5b27-45ad-bef1-4278223b8e0e.png)
-
-# 20221116 진행상황
-
-## 백엔드 진행상황
-
-### 1.프론트와 서버 연결
-### 2.교수, 학생 로그인 분류
-![학생로그인](https://user-images.githubusercontent.com/96903384/202244802-71d363a4-fd88-425b-bf12-ab6297756625.PNG)
-![회원가입1](https://user-images.githubusercontent.com/96903384/202244870-174a9cdb-9e9f-4282-a4f6-409740a0e869.PNG)
-![회원가입 교수](https://user-images.githubusercontent.com/96903384/202244943-3a9a70d8-c276-406a-bcfc-d09c5a7db099.PNG)
-![회원가입 학생](https://user-images.githubusercontent.com/96903384/202244962-315a0a98-0c8d-40e3-962f-4fd843a66f09.PNG)
-
-교수 로그인 진행
-
-![교수로그인](https://user-images.githubusercontent.com/96903384/202153981-1054b80e-61bc-49ee-9533-a4f5432705c2.PNG)
-
-![pclass수업페이지](https://user-images.githubusercontent.com/96903384/202154304-4455c0ae-5a7b-4247-ac19-13c4094303b5.PNG)
-
-![교수님 수업등록 페이지;](https://user-images.githubusercontent.com/96903384/202154358-852bf9a4-2923-47a9-8c87-05838d80ef45.PNG)
-
-학생 로그인 진행
-
-![학생 로그인,,](https://user-images.githubusercontent.com/96903384/202154763-1741cf3b-9227-48d3-9bee-8bf1c9098329.PNG)
-
-![학생 로그인 페이지](https://user-images.githubusercontent.com/96903384/202154956-ad3ce8cc-2c80-4090-aea2-1a249da458cd.PNG)
-
-![sclass수업 선택](https://user-images.githubusercontent.com/96903384/202155034-0edcc926-66dd-4d91-ac61-8449d14a9c13.PNG)
+## 회의 내용
 
 
 
-``` javascript
-const passport = require("passport");
-const { Strategy: LocalStrategy } = require("passport-local");
-const bcrypt = require("bcrypt");
-const Student = require("../models/Student");
-const Professor = require("../models/Professor");
+## 진행 상황
 
-module.exports = () => {
-  passport.use(
-    new LocalStrategy(
-      {
-        // 프론트에서 req.body에 넣어주는 정보. 객체 key 값을 정확히 적어줘야한다.
-        usernameField: "id", // req.body = { userId: 'abcd', passport: 'xxx' }
-        passwordField: "pw",
-      },
-      async (id, pw, done) => {
-        try {
-          const student = await Student.findOne({ where: { id } });
-          if (!student) {
-            // student에 유저가 있는지 확인 후 유저가 없다면
-            const professor = await Professor.findOne({ where: { id } });
-            if (!professor) {
-              return done(null, false, {
-                reason: "존재하지 않는 사용자입니다.",
-              });
-            }
-            const result = await bcrypt.compare(pw, professor.pw);
-            if (result) {
-              -console.log("교수 로그인 입니다.");
-              return done(null, professor);
-            }
-            return done(null, false, { reason: "비밀번호가 틀립니다." }); // 비밀번호 틀렸을 때
-          }
-          const result = await bcrypt.compare(pw, student.pw);
-          if (result) {
-            // 유저가 있다면 비밀번호 확인 후 done 두 번째 인자로 유저 정보 넘김
-            console.log("학생 로그인입니다.");
-            return done(null, student);
-          }
-          return done(null, false, { reason: "비밀번호가 틀립니다." }); // 비밀번호 틀렸을 때
-        } catch (e) {
-          console.error(e);
-          return done(e); // 서버 에러가 있는 경우 done 첫 번째 인자로 error 정보 넘김
-        }
-      }
-    )
-  );
-};
+- 백엔드 진행 상황
+    1. 서버 구축(node.js 의 express)
+    2. mysql db 연동 및 model 구조화 작업
+        * user model
+        * class model
+- 프론트 진행 상황
+    1. 메인페이지 html, css 작업
+    2. 작업하며 레이아웃 수정
 
-```
-usercontroller
-``` javascrip
+![캡스톤1](https://user-images.githubusercontent.com/63177849/194087797-2b30c44d-7e1a-4382-87ef-ccb634925878.png)
+![캡스톤2](https://user-images.githubusercontent.com/63177849/194087816-481fe86f-8a1b-45c0-bec5-cd89c1d01078.png)
 
-    return req.login(user, async (loginErr) => {
-      const id = user.id;
-      // req.login() 요청으로 passport.serializeUser() 실행
-      if (loginErr) {
-        return next(loginErr);
-      } else if (!loginErr) {
-        try {
-          const student = await Student.findOne({ where: { id } });
-          if (student) {
-            return res.redirect("/sClass");
-          } else {
-            return res.redirect("/pCalss");
-          }
-        } catch (error) {
-          console.log(error);
-        }
-      }
-    });
-  })(req, res, next);
-```
+***
 
-## 딥러닝 진행상황
+# 220928 회의 내용 및 진행상황
 
-학습된 모델을 opencv에서 불러오려면 cv2.dnn.readNet()메소드를 사용하는데 이메소드의 인자로 훈련된 가중치와 네트워크를 담고있는 파일을 넣어줘야한다.
- 
-![스크린샷 2022-11-16 오후 10 35 37](https://user-images.githubusercontent.com/63188145/202194673-7a9feb6a-cb61-44f4-8979-a30772f3cccf.png)
+## 회의 내용
+ 이번 주는 페이지 레이아웃을 같이 디자인했다.
+앞으로는 아직 미완성인 페이지 레이아웃을 다듬고 얼굴인식이 되어 나온 사진 파일들을 라벨링 하여 프로그램에 학습 시킬 계획이다.
 
-이때 .pb파일과 .pbtxt파일을 생성한 후 불러와야하는데 아래와 같은 문제를 직면했다.
+## 진행 상황
+ 처음에는 로그인 기능을 학생들(회원)과 관리자(교수 or 선생)으로 구상하였으나 수업 집중도를 데이터로 보여주는데 굳이 로그인 시스템을 두 가지로 나눌 필요가 없다고 판단하여 로그인은 관리자만 가능하도록 변경하고 관리자는 수업을 등록하는 기능과 자신의 수업 들을 관리할 수 있는 기능으로 편성했다.
 
-1. pbtxt파일 생성 불가
-> 1번 문제는 현재 사용하고 있는 Tensorflow2에서 pbtxt파일을 생성할 수 없는 상태이다. 아래의 코드는 Tensorflow1에서만 사용할 수 있는 메소드
-``` python
-tf.train.write_graph(
-    graph_or_graph_def,
-    logdir,
-    name,
-    as_text=True
-)
-```
+<img width="217" alt="스크린샷 2022-09-29 오전 9 09 02" src="https://user-images.githubusercontent.com/63188145/192909925-c87a6e31-4751-403f-9260-affb81dc4e6c.png">
 
-2. pb파일 불러오기 실패
-> saved_model.pb파일은 불러왔을 때 아래와 같은 오류가 뜬다
+ 지난주에 마스크, 모자 등으로 얼굴이 가려지면 인식이 안되었던 문제를 해결하여 이제 마스크 모자등으로 얼굴이 가려져도 얼굴인식에 문제가 없다.
 
-```
-[libprotobuf ERROR /Users/xperience/actions-runner/_work/opencv-python/opencv-python/opencv/3rdparty/protobuf/src/google/protobuf/wire_format_lite.cc:581] String field 'opencv_tensorflow.FunctionDef.Node.ret' contains invalid UTF-8 data when parsing a protocol buffer. Use the 'bytes' type if you intend to send raw bytes. 
-Traceback (most recent call last):
-  File "/Users/admin/Desktop/Project/VideoProcessingBasedLectureEvaluation/MachineLearning/BlinkingRecognition.py", line 7, in <module>
-    net = cv2.dnn.readNet(model_path, framework='tensorflow')
-cv2.error: OpenCV(4.6.0) /Users/xperience/actions-runner/_work/opencv-python/opencv-python/opencv/modules/dnn/src/tensorflow/tf_io.cpp:42: error: (-2:Unspecified error) FAILED: ReadProtoFromBinaryFile(param_file, param). Failed to parse GraphDef file: ./models/1018F260c/saved_model.pb in function 'ReadTFNetParamsFromBinaryFileOrDie'
+***
 
+# 220915 회의 내용 및 진행상황
 
-```
+## 회의 내용
 
-검색결과 .pb파일에 문제가 있을 수 있다는 결론을 얻을 수 있었다.
+1. 각자 아이디어를 하나씩 가져오기로 해서 아이디어 회의 후 가장 인기가 좋았던
+아이디어인 "인공지능을 이용한 눈 깜빡임 횟수를 통해 집중도를 검출하는 프로젝트" 선정
 
-3. cv2.dnn.readNet()메소드에 .h5파일을 넣어본다.
-> 위의 방법을 사용했을 때 파일을 읽어오는게 가능했다. 하지만 .h5 넣었을 때 어떻게 사용해야하는지 잘 모르겠다.
-기존에 사용하던 .pb, .pbtxt(.caffemodel, prototxt)파일을 인수로 넣어서 사용하는 방법을 쓰면 에러가 난다.
+2. 카메라로 사람의 눈 깜박임 횟수나 눈을 감고 있는 시간등을 측정하여
+수업 or 강의의 집중도를 웹에 데이터로 표시하는 프로젝트
 
+## 진행 상황
+
+데이터 수집 -> 전처리 -> 라벨링 -> 학습 순서로 진행 예정
+
+먼저 눈 깜빡임을 학습시키기 위해 눈을 뜬 사진과 눈을 감고있는 사진을 각각 학습시켜야 한다.
+
+데이터 전처리를 위해 Open Cv를 이용하여 사진 or 영상에서 얼굴을 인식하여 얼굴 부분을 크롭해서 저장해야한다.
+
+1주차에 사용한 코드에서는 haarcascade를 사용했는데 마스크를 쓰고 있으면 얼굴로 인식하지 않는 문제가 발생한다.
+
+***
