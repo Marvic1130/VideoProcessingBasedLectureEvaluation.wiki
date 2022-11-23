@@ -187,11 +187,10 @@ tf.io.write_graph(graph_or_graph_def=frozen_func.graph,
 
 얼굴을 인식하는 가중치,네트워크 파일은 기존 _**CreateData.py**_ 에서 사용한 _**models/deploy.prototxt**_(model파일), _**models/deploy.prototxt**_(config) 를 사용했다.
 
-눈 깜빡임 인식 코드
+### 눈 깜빡임 인식 코드
 
 ```python
 import sys
-
 import cv2
 import numpy as np
 from keras.models import load_model
