@@ -1,9 +1,43 @@
+#20221130 진행상황
+## 백엔드 진행상황
+강의평가 db구축 및 api설정
+
+
 # 20221123 진행상황
 
 ## 프론트 진행상황
 ### 1. 학생 수업 등록전 수업 검색기능 구현
+![강의평가1](https://user-images.githubusercontent.com/96903384/204798182-fcf2a455-1cb8-4ba4-b29a-748d52b38ee5.PNG)
+![웹프로그램ㅇ](https://user-images.githubusercontent.com/96903384/204798441-3826e340-2419-43a1-8e21-69470f20df0d.PNG)
+![강의평가 db](https://user-images.githubusercontent.com/96903384/204798479-f26056c6-b5b6-4220-bb1c-d462a3c39df9.PNG)
 
+```javascript
+module.exports.postLectureEvaluation = async (req, res) => {
+  //className을 포함한 url처리하기
+  const { q1, q2, q3 } = req.body;
+  const { className } = req.params;
+  const { id } = req.user;
+
+  console.log(req.body);
+  console.log(req.params);
+  console.log(id);
+
+  try {
+    await Evaluation.create({
+      q1,
+      q2,
+      q3,
+      className,
+      userId: id,
+    });
+    return res.redirect("/sClass");
+  } catch (error) {
+    console.log(error);
+  }
+};
+```
 - 수업 검색전
+
 ![검색전](https://user-images.githubusercontent.com/63177849/203535340-130a382e-a80b-4a28-bff3-ac8f5772e921.jpg)
 
 - 수업 검색후
