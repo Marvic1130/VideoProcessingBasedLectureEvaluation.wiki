@@ -31,6 +31,61 @@ module.exports.postLectureEvaluation = async (req, res) => {
 };
 ```
 
+## 프론트 진행상황
+ -> 강의평가 데이터 송신
+```html
+         <div class="formBox">
+          <label for="classTitle" id="titleLabel"
+            >1. 강의에 얼마나 집중 했나요?</label
+          ><br />
+          <!-- 전체 영역 -->
+          <div class="progress1">
+            <!-- 프로그래스 바 -->
+            <div class="state1"><span id="percentage1"></span></div>
+          </div>
+
+          <label for="classTime" id="timeLabel">
+            2. 강의내용을 전반적으로 이해할 수 있었다.</label
+          ><br />
+          <!-- 전체 영역 -->
+          <div class="progress2">
+            <!-- 프로그래스 바 -->
+            <div class="state2"><span id="percentage2"></span></div>
+          </div>
+
+          <label for="q3" id="departmentLabel">
+            3. 강의에서 말하고싶은 점은?</label
+          ><br />
+          <input type="text" id="lectureInput" name="q3" />
+
+          <button id="registrationBtn" onclick="prercentageFun()">
+            제출하기
+          </button>
+        </div>
+```
+
+```javascript
+function prercentageFun() {
+  console.log("axios post active");
+  let pathname = window.location.pathname;
+  let className = pathname.split("/")[2];
+
+  let q3Value = document.querySelector("#lectureInput").value;
+
+  axios
+    .post(`/lectureEvaluation/${className}`, {
+      q1: percent1,
+      q2: percent2,
+      q3: q3Value,
+    })
+    .then((res) => {
+      window.location.href = "/sClass";
+      console.log(res);
+    })
+    .then((err) => console.log(err));
+}
+```
+
 # 20221123 진행상황
 
 ## 프론트 진행상황
